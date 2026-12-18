@@ -1,21 +1,36 @@
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.js";
-import { authenticate, requireRole } from "./middleware/auth.js";
+import ordersRoutes from "./routes/orders.js";
+import storesRoutes from "./routes/stores.js";
+import { authenticate } from "./middleware/auth.js";
 
 const app = express();
 
-// ...your allowedOrigins + cors(...) block stays here...
+const allowedOrigins = (process.env.FRONTEND_URL || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, cb) => {
+      // allow tools like curl/Postman (no origin) and listed origins
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return cb(null, true);
+      }
+      return cb(new Error("Not allowed by CORS"));
+    },
+  })
+);
 app.use(express.json());
 
 app.get("/", (req, res) => res.json({ name: "Delivery Management Console API", health: "/health" }));
 app.get("/health", (req, res) => res.json({ status: "ok", time: new Date().toISOString() }));
 
 app.use("/auth", authRoutes);
-
-// Temporary routes to verify role checks. Remove in Phase 2.
-app.get("/admin/ping", authenticate, requireRole("admin"), (req, res) => res.json({ ok: "admin" }));
-app.get("/rider/ping", authenticate, requireRole("rider"), (req, res) => res.json({ ok: "rider" }));
+app.use("/orders", authenticate, ordersRoutes);
+app.use("/stores", authenticate, storesRoutes);
 
 app.use((req, res) => res.status(404).json({ error: "Not found" }));
 
