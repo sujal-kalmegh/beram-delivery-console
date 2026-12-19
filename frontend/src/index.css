@@ -38,3 +38,9 @@ label { display: block; font-size: .85rem; margin-bottom: 8px; }
   .top-grid { grid-template-columns: 1fr; }
   .map { height: 320px; }
 }
+.rider-page { max-width: 560px; }
+.section-title { margin: 18px 0 4px; }
+.steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 8px 0 0; font-size: .72rem; }
+.steps li { flex: 1; text-align: center; padding: 4px 2px; border-radius: 6px; background: #e5e7eb; color: #6b7280; }
+.steps li.now { background: #fef3c7; color: #92400e; font-weight: 700; }
+.steps li.done { background: #dcfce7; color: #166534; }
