@@ -3,6 +3,7 @@ import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import ordersRoutes from "./routes/orders.js";
 import storesRoutes from "./routes/stores.js";
+import ridersRoutes from "./routes/riders.js";
 import { authenticate } from "./middleware/auth.js";
 
 const app = express();
@@ -31,6 +32,7 @@ app.get("/health", (req, res) => res.json({ status: "ok", time: new Date().toISO
 app.use("/auth", authRoutes);
 app.use("/orders", authenticate, ordersRoutes);
 app.use("/stores", authenticate, storesRoutes);
+app.use("/riders", authenticate, ridersRoutes);
 
 app.use((req, res) => res.status(404).json({ error: "Not found" }));
 
