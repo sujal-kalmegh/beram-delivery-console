@@ -10,3 +10,15 @@ export function haversineKm(a, b) {
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
+
+// Move `stepKm` from one point toward another. Snaps to the target if close enough.
+export function stepToward(from, to, stepKm) {
+  const dist = haversineKm(from, to);
+  if (dist <= stepKm) return { lat: to.lat, lng: to.lng, arrived: true };
+  const f = stepKm / dist;
+  return {
+    lat: from.lat + (to.lat - from.lat) * f,
+    lng: from.lng + (to.lng - from.lng) * f,
+    arrived: false,
+  };
+}
