@@ -66,26 +66,29 @@ export async function riderIdForUser(userId) {
   return rows[0]?.id ?? null;
 }
 
-// The only place an order's status changes
-export function transitionOrder(orderId, to, actor = "admin") {
-  return withTransaction(async (client) => {
-    // FOR UPDATE locks the row, so concurrent requests on this order wait their turn
-    const { rows } = await client.query("SELECT id, status FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
-    const order = rows[0];
-    if (!order) throw new AppError(404, "Order not found");
+export async function applyTransition(client, orderId, to, actor = "admin", riderId = null) {
+  // FOR UPDATE locks the row until the transaction ends
+  const { rows } = await client.query("SELECT id, status FROM orders WHERE id = $1 FOR UPDATE", [orderId]);
+  const order = rows[0];
+  if (!order) throw new AppError(404, "Order not found");
 
-    if (!canTransition(order.status, to)) {
-      throw new AppError(409, `Cannot change status from '${order.status}' to '${to}'`);
-    }
-    if (actor === "admin" && SYSTEM_ONLY.has(to)) {
-      throw new AppError(403, `'${to}' is set automatically by the system`);
-    }
+  if (!canTransition(order.status, to)) {
+    throw new AppError(409, `Cannot change status from '${order.status}' to '${to}'`);
+  }
+  if (actor === "admin" && SYSTEM_ONLY.has(to)) {
+    throw new AppError(403, `'${to}' is set automatically by the system`);
+  }
 
-    const col = TIMESTAMP_COL[to];
-    await client.query(
-      `UPDATE orders SET status = $1${col ? `, ${col} = now()` : ""} WHERE id = $2`,
-      [to, orderId]
-    );
-    return { id: orderId, from: order.status, to };
-  }).then(() => getOrder(orderId));
+  const col = TIMESTAMP_COL[to];
+  await client.query(
+    `UPDATE orders SET status = $1, rider_id = COALESCE($3, rider_id)${col ? `, ${col} = now()` : ""}
+     WHERE id = $2`,
+    [to, orderId, riderId]
+  );
+  return order.status;
+}
+
+export async function transitionOrder(orderId, to, actor = "admin") {
+  await withTransaction((client) => applyTransition(client, orderId, to, actor));
+  return getOrder(orderId);
 }
