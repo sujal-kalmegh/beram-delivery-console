@@ -92,3 +92,16 @@ export async function transitionOrder(orderId, to, actor = "admin") {
   await withTransaction((client) => applyTransition(client, orderId, to, actor));
   return getOrder(orderId);
 }
+
+// Everything still in progress, plus the 20 most recent finished orders
+export async function boardOrders() {
+  const active = await pool.query(
+    `${ORDER_SELECT} WHERE o.status IN ('placed','accepted','rider_assigned','picked_up')
+     ORDER BY o.created_at DESC`
+  );
+  const finished = await pool.query(
+    `${ORDER_SELECT} WHERE o.status IN ('delivered','cancelled')
+     ORDER BY COALESCE(o.delivered_at, o.cancelled_at) DESC LIMIT 20`
+  );
+  return { orders: [...active.rows, ...finished.rows], counts: await statusSummary() };
+}

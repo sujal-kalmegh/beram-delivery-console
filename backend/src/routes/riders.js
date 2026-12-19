@@ -1,9 +1,13 @@
 import { Router } from "express";
+import { z } from "zod";
 import pool from "../db/pool.js";
-import { wrap } from "../middleware/validate.js";
+import { wrap, validate } from "../middleware/validate.js";
 import { requireRole } from "../middleware/auth.js";
+import * as orders from "../services/orderService.js";
 
 const router = Router();
+
+const idParams = z.object({ id: z.coerce.number().int().positive() });
 
 router.get("/", requireRole("admin"), wrap(async (req, res) => {
   const { rows } = await pool.query(
@@ -14,6 +18,10 @@ router.get("/", requireRole("admin"), wrap(async (req, res) => {
      GROUP BY r.id, u.name ORDER BY r.id`
   );
   res.json(rows);
+}));
+
+router.get("/:id/orders", requireRole("admin"), validate(idParams, "params"), wrap(async (req, res) => {
+  res.json(await orders.listOrders({ riderId: req.valid.params.id, limit: 20, offset: 0 }));
 }));
 
 export default router;
