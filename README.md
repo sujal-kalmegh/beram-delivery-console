@@ -4,7 +4,7 @@ Admin panel for a food/grocery delivery company (BERAM Pvt Ltd, Round 2 assignme
 
 - **Live app:** https://frontend-wine-eta.vercel.app
 - **API:** https://beram-delivery-console.onrender.com
-- **Demo video:** <link>
+- **Demo video:** https://drive.google.com/file/d/1M6On87s9wC1pcuGnCSAwFtLzzRmE4qm6/view?usp=sharing
 
 > The backend runs on Render's free plan and sleeps after inactivity. If the first load is slow, wait up to a minute and refresh.
 
