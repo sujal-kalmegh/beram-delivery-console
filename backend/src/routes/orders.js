@@ -27,7 +27,8 @@ const listQuery = z.object({
 });
 const statusBody = z.object({ status: z.enum(STATUSES) }).strict();
 
-// Admin
+// ---- Fixed paths first (they must come before /:id) ----
+
 router.post("/", requireRole("admin"), validate(createSchema), wrap(async (req, res) => {
   res.status(201).json(await orders.createOrder(req.valid.body));
 }));
@@ -40,12 +41,18 @@ router.get("/summary", requireRole("admin"), wrap(async (req, res) => {
   res.json(await orders.statusSummary());
 }));
 
+router.get("/board", requireRole("admin"), wrap(async (req, res) => {
+  res.json(await orders.boardOrders());
+}));
+
 // Rider: only their own orders
 router.get("/mine", requireRole("rider"), validate(listQuery, "query"), wrap(async (req, res) => {
   const riderId = await orders.riderIdForUser(req.user.id);
   if (!riderId) throw new AppError(404, "Rider profile not found");
   res.json(await orders.listOrders({ ...req.valid.query, riderId }));
 }));
+
+// ---- Routes with an :id parameter last ----
 
 router.get("/:id", validate(idParams, "params"), wrap(async (req, res) => {
   const order = await orders.getOrder(req.valid.params.id);
