@@ -27,10 +27,10 @@ const plusMin = (date, m) => new Date(date.getTime() + m * 60000);
 // 200 orders across all statuses. Only 16 are active (max 2 per rider, 10 riders).
 const PLAN = [
   ...Array(6).fill("placed"),
-  ...Array(4).fill("accepted"),
-  ...Array(8).fill("rider_assigned"),
-  ...Array(8).fill("picked_up"),
-  ...Array(150).fill("delivered"),
+  ...Array(2).fill("accepted"),
+  ...Array(6).fill("rider_assigned"),
+  ...Array(6).fill("picked_up"),
+  ...Array(156).fill("delivered"),
   ...Array(24).fill("cancelled"),
 ];
 

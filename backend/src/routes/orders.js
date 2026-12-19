@@ -5,6 +5,7 @@ import { validate, wrap } from "../middleware/validate.js";
 import { STATUSES } from "../services/orderStatus.js";
 import { AppError } from "../utils/AppError.js";
 import * as orders from "../services/orderService.js";
+import { acceptOrder } from "../services/assignService.js";
 
 const router = Router();
 
@@ -55,8 +56,9 @@ router.get("/:id", validate(idParams, "params"), wrap(async (req, res) => {
   res.json(order);
 }));
 
+// Accept goes through auto-assign
 router.post("/:id/accept", requireRole("admin"), validate(idParams, "params"), wrap(async (req, res) => {
-  res.json(await orders.transitionOrder(req.valid.params.id, "accepted"));
+  res.json(await acceptOrder(req.valid.params.id));
 }));
 
 router.post("/:id/cancel", requireRole("admin"), validate(idParams, "params"), wrap(async (req, res) => {
@@ -65,7 +67,10 @@ router.post("/:id/cancel", requireRole("admin"), validate(idParams, "params"), w
 
 // Generic route, handy for showing that the rules reject skipped steps
 router.patch("/:id/status", requireRole("admin"), validate(idParams, "params"), validate(statusBody), wrap(async (req, res) => {
-  res.json(await orders.transitionOrder(req.valid.params.id, req.valid.body.status));
+  const { id } = req.valid.params;
+  const { status } = req.valid.body;
+  // accepting must always go through auto-assign
+  res.json(status === "accepted" ? await acceptOrder(id) : await orders.transitionOrder(id, status));
 }));
 
 export default router;
